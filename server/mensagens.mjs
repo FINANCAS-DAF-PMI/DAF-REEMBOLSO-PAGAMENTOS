@@ -48,6 +48,10 @@ export function recipients(s, c, type) {
       : type === "bpo"
         ? routes(s.config.bpo)
         : { to: [c.solicitante], cc: [], bcc: [] };
+  if (type === "requester" && process.env.DAF_REQUESTER_EMAILS) {
+    const permitted=process.env.DAF_REQUESTER_EMAILS.toLowerCase().split(/[,;\s]+/).filter(Boolean);
+    check(permitted.includes(c.solicitante.toLowerCase()),"Solicitante fora da lista autorizada.");
+  }
   const blocked = new Set(r.disabled || []);
   if (type === "approvers") {
     r.bcc = [];

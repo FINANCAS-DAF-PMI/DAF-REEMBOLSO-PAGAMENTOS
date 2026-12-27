@@ -5,7 +5,7 @@ import { check } from "./rules.mjs";
 
 export function app(store, dispatch, env=process.env) {
   const execute = service(store, dispatch);
-  const origin = env.ORIGIN || "http://127.0.0.1:8080";
+  const origin = env.ORIGIN || env.RENDER_EXTERNAL_URL || "http://127.0.0.1:8080";
   const origins = new Set([origin]);
   if (env.REMOTE_ORIGIN) {
     const url = new URL(env.REMOTE_ORIGIN);
@@ -18,6 +18,10 @@ export function app(store, dispatch, env=process.env) {
     res.setHeader("Referrer-Policy","no-referrer");
     res.setHeader("X-Frame-Options","SAMEORIGIN");
     try {
+      if (req.url === "/healthz" && ["GET","HEAD"].includes(req.method)) {
+        res.writeHead(200,{"Content-Type":"text/plain"});
+        return res.end("ok");
+      }
       if (req.url === "/api") {
         check(origins.has(req.headers.origin));
         res.setHeader("Access-Control-Allow-Origin", req.headers.origin);

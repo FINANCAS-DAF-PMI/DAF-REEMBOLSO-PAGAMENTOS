@@ -2,6 +2,16 @@
 
 Portal de pagamentos e reembolsos do PMI-MG. Para a operação assistida, consulte o [guia de implantação e aceite](OPERACAO.md). O código é público. As bases cifradas, credenciais e anexos ficam fora deste repositório.
 
+## Homologação no Render
+
+[Configurar serviço gratuito no Render](https://render.com/deploy?repo=https://github.com/FINANCAS-DAF-PMI/DAF-REEMBOLSO-PAGAMENTOS)
+
+Usar o workspace institucional e revisar o plano Free antes de confirmar. O arquivo render.yaml configura uma instância Docker. O Render fornece a origem HTTPS automaticamente. O endereço final está no painel do serviço. O teste /healthz confirma que o processo subiu após a primeira leitura da base.
+
+Preencher os valores protegidos apenas no painel do provedor. Usar DATA_REPO no formato organização/repositório privado, GITHUB_TOKEN restrito a Contents nesse repositório, DATA_KEY da base existente, GAS_URL da implantação vigente, GAS_SECRET correspondente e as listas de e-mails DAF_APPROVER_EMAILS e DAF_REQUESTER_EMAILS separadas por vírgulas. O BPO segue as permissões do Apps Script e a configuração do portal. O arquivo de dados é daf-operacao.bin. Nunca executar --init para esta implantação.
+
+Para a troca de servidor, encerrar gravações no servidor local antes de liberar a URL para a equipe. Conferir login, dois perfis, atualização automática e persistência após reinício. O plano gratuito entra em repouso e pode perder sessões. A base fica no GitHub privado. O Render recomenda este plano apenas para testes. As atualizações de código são manuais no painel.
+
 ## O que está nesta pasta
 
 O portal está em public/index.html. O arquivo index.html da raiz encaminha para ele. A pasta server contém a API Node.js e a integração com o GitHub. A pasta google contém o código do Apps Script. Consulte OPERACAO.md antes de iniciar a homologação. Não publique o conteúdo da pasta privado.

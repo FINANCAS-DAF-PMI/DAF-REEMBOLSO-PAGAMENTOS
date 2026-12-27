@@ -33,3 +33,19 @@ test("HTTP local e HTTPS autorizado compartilham chamadas. Origem desconhecida �
   assert.equal((await fetch(base+"/.env")).status,400);
   assert.equal((await fetch(base+"/")).status,200);
 });
+
+test("Render aceita a URL automática, expõe saúde sem dados e rejeita outras origens",async t=>{
+  const env={RENDER_EXTERNAL_URL:"https://exemplo.onrender.com"};
+  let reads=0;
+  const server=app({read:async()=>{reads++;return {state:initial()};}},null,env);
+  server.listen(0,"127.0.0.1");
+  t.after(()=>server.close());
+  await once(server,"listening");
+  const base="http://127.0.0.1:"+server.address().port;
+  assert.equal(await (await fetch(base+"/healthz")).text(),"ok");
+  for(const origin of [env.RENDER_EXTERNAL_URL,"https://outro.onrender.com"]){
+    const res=await fetch(base+"/api",{method:"OPTIONS",headers:{origin}});
+    assert.equal(res.status,origin===env.RENDER_EXTERNAL_URL?200:400);
+  }
+  assert.equal(reads,0);
+});

@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: pmi-mg-daf
+    runtime: docker
+    plan: free
+    numInstances: 1
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeployTrigger: off
+    envVars:
+      - key: DATA_PROVIDER
+        value: github
+      - key: DATA_FILE
+        value: daf-operacao.bin
+      - key: DATA_REPO
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: DATA_KEY
+        sync: false
+      - key: GAS_URL
+        sync: false
+      - key: GAS_SECRET
+        sync: false
+      - key: DAF_APPROVER_EMAILS
+        sync: false
+      - key: DAF_REQUESTER_EMAILS
+        sync: false
