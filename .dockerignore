@@ -1,0 +1,9 @@
+*
+!server/
+!server/**
+!public/
+!public/**
+**/.env*
+**/*.bin
+**/*.key
+**/*.pem

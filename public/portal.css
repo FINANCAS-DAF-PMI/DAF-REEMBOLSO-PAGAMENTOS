@@ -1,0 +1,177 @@
+[hidden] {
+  display: none !important;
+}
+.topbar-inner,
+.actions {
+  flex-wrap: wrap;
+}
+dialog {
+  width: min(760px, 96vw);
+  max-height: 88vh;
+  border: 0;
+  border-radius: 16px;
+  padding: 24px;
+  color: #162849;
+}
+dialog::backdrop {
+  background: #091d3bb0;
+}
+dialog label {
+  display: block;
+  margin: 10px 0;
+}
+dialog input:not([type="checkbox"]) {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #bac9da;
+  border-radius: 6px;
+}
+dialog fieldset {
+  margin: 12px 0;
+  border: 1px solid #dae2ec;
+  border-radius: 10px;
+}
+dialog pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.table-wrap {
+  overflow: auto;
+}
+#callsTable td {
+  vertical-align: top;
+  min-width: 125px;
+}
+#callsTable button {
+  margin: 2px;
+}
+@media (max-width: 760px) {
+  .modal,
+  .modal-card,
+  .login-card {
+    max-width: 96vw;
+  }
+  .topbar {
+    position: static;
+  }
+  .btn {
+    white-space: normal;
+  }
+}
+dialog.callSheet {
+  padding:0;
+  width:min(960px,96vw);
+  background:#f5f4fa;
+  overflow-wrap:anywhere;
+  line-height:1.45;
+}
+.callSheet header,.callSheet footer,.callSheet .proof,.callSheet h4 {
+  display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+}
+.callSheet header,.callSheet footer {
+  position:sticky; z-index:1; padding:16px 24px;
+}
+.callSheet header {
+  top:0; background:var(--pmi-purple-dark); color:white;
+}
+.callSheet header h2,.callSheet header strong {
+  color:white; margin:0; font-size:21px;
+}
+.callSheet header div,.callSheet footer span,.callSheet .proof span {flex:1; min-width:120px}
+.callSheet main {padding:16px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.callSheet section {background:white;padding:18px;border:1px solid var(--line);border-radius:14px}
+.callSheet h3,.callSheet h4 {margin:0;color:var(--pmi-purple-dark)}
+.callSheet h4 {justify-content:space-between;font-size:16px}
+.callSheet article {margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.callSheet dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin:12px 0 0}
+.callSheet dt {color:#59647a;font-size:12px;font-weight:600}
+.callSheet dd,.callSheet p {white-space:pre-wrap;margin:2px 0;font-size:14px}
+.callSheet .proof {padding:10px;margin-top:10px;border-radius:10px;background:#f4effd;font-size:14px;justify-content:space-between}
+.callSheet .proofView {width:100%}
+.callSheet iframe,.callSheet img {display:block;width:100%;border:0;margin:10px auto;object-fit:contain;max-height:65vh}
+.callSheet iframe {height:60vh}
+.callSheet summary,.callSheet a {color:var(--pmi-purple);font-weight:bold;cursor:pointer}
+.callSheet details {margin-top:16px;font-size:14px}
+.callSheet footer {bottom:0;background:white;border-top:1px solid var(--line);justify-content:flex-end}
+.callSheet footer span {color:var(--danger)}
+@media(max-width:560px){
+  .callSheet header,.callSheet footer,.callSheet main,.callSheet section {padding:10px}
+  .callSheet header strong,.callSheet header h2 {font-size:16px}
+}
+.callSheet .reviewNotice {flex:1 1 210px;font-size:13px;color:#50446c}
+dialog.refusal {width:min(550px,96vw);overflow-wrap:anywhere}
+.refusal h2 {color:var(--pmi-purple-dark);margin-top:0}
+.refusal .actions {justify-content:flex-end;margin-top:16px}
+.refusal .danger {background:var(--danger);color:white}
+@media(max-width:560px) {
+  .callSheet .reviewNotice {flex-basis:100%}
+  .callSheet [data-back],.callSheet [data-submit] {flex:1;padding:10px 6px}
+}
+dialog.sending {width:min(390px,92vw);text-align:center;padding:30px;box-shadow:0 10px 48px #15033955}
+dialog.sending::backdrop {background:rgba(15,10,41,.78);backdrop-filter:blur(3px)}
+body:has(dialog.sending[open]) {overflow:hidden}
+.sending h2 {font-size:20px;margin:18px 0 8px;color:var(--pmi-purple-dark)}
+.sending small {color:var(--muted)}
+.spinner {margin:auto;width:40px;height:40px;border:4px solid #eee7ff;border-top-color:var(--pmi-purple);border-radius:50%;animation:spinDAF .9s linear infinite}
+@keyframes spinDAF {to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+.lineage {padding:12px;border-radius:10px;background:#ebe3fb;font-size:14px}
+.lineage b {display:block;margin-bottom:4px}
+#callsModal .modal {width:min(1440px,100%)}
+.callFilters {display:grid;grid-template-columns:minmax(190px,2fr) 100px 138px 156px 156px auto;align-items:end;gap:12px}
+.callFilters label {margin:0}
+.callFilters input,.callFilters select {display:block;height:42px;margin-top:6px}
+.callTools {display:flex;align-items:center;gap:10px;margin:16px 0}
+#callsNotice {flex:1;color:#5a506d;font-size:14px;min-width:160px}
+#callsTable {width:100%;table-layout:fixed;min-width:0;font-size:13px;line-height:1.45}
+#callsTable th {background:#f2effa;color:#452773}
+#callsTable th:nth-child(1){width:16%}
+#callsTable th:nth-child(3){width:7%}
+#callsTable th:nth-child(5){width:11%}
+#callsTable th:nth-child(7){width:18%}
+#callsTable td {min-width:0;vertical-align:middle;overflow-wrap:anywhere;padding:14px 10px}
+#callsTable small {display:block;margin-top:4px;color:#635e73;font-size:12px}
+#callsTable .problem {color:#a42b18}
+.state {display:inline-block;padding:4px 10px;border-radius:18px;font-weight:700;font-size:12px;background:#eeeef4}
+.state.Aprovado {background:#d9f5eb;color:#09573c}
+.state.Pendente {background:#fff1ce;color:#7c4803}
+.state.Recusado {background:#ffebe6;color:#a52b19}
+.callActions {display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#callsTable button {margin:0;padding:8px 4px;font-size:12px}
+#callsTable [data-action=detail],#callsTable .callActions button:only-child {grid-column:1/-1}
+#callsTable [data-action=Aprovado]{background:#087443;color:white}
+#callsTable [data-action=Recusado]{color:#a52b19;background:#ffefea}
+#callsTable [data-action=notify],#callsTable [data-action=redo],#callsTable [data-action=retry]{grid-column:1/-1}
+#callsTable [data-action=Cancelado]{background:white;color:#675c78;grid-column:1/-1}
+@media(max-width:1080px){
+ .callFilters {grid-template-columns:repeat(3,minmax(0,1fr))}
+ #callsTable,#callsTable tbody {display:block}
+ #callsTable thead {display:none}
+ #callsTable tbody {background:#f5f3fa;padding:10px}
+ #callsTable tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 10px;border:1px solid #dfd9ec;border-radius:14px;background:white;padding:10px}
+ #callsTable td {display:block;border:0;padding:7px}
+ #callsTable td[data-label]::before{content:attr(data-label);display:block;font-size:11px;font-weight:700;color:#695d84;margin-bottom:3px}
+ #callsTable td:last-child {grid-column:1/-1}
+ .callActions {display:flex;flex-wrap:wrap}
+ #callsTable .callActions button {flex:1;min-width:85px}
+}
+@media(max-width:650px){
+ .callFilters,#callsTable tr {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .callFilters label:first-child,.callFilters button {grid-column:1/-1}
+ .callFilters input,.callFilters select{min-width:0;padding:6px}
+}
+
+dialog.approval {width:min(500px,95vw);overflow-wrap:anywhere;line-height:1.45}
+.approval small {color:#624497;font-weight:700}
+.approval h2 {font-size:21px;margin:4px 0 16px;color:#36186b}
+.approval section {background:#f4f0fc;padding:14px 18px;border-radius:12px;font-size:14px}
+.approval section strong {color:#48278b;font-size:24px}
+.approval section div {font-weight:700;font-size:16px}
+.approval h3 {font-size:16px;margin:18px 0 8px}
+.approval p {font-size:14px;margin:10px 0;color:#43536c}
+.approval .actions {display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.approval button[value=approve] {background:#087451;color:white}
+
+#manualLink {display:inline-flex;margin-top:14px;padding:7px 12px;font-size:13px;text-decoration:none}
+#manualLink[aria-disabled] {cursor:help;opacity:.75}
+#manualLink[aria-disabled]::after {content:" · Link ainda não cadastrado";font-weight:400}

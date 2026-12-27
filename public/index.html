@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DAF Sistema Integrado - Reembolso e Prestadores</title>
+  <style>
+    :root {
+      --pmi-purple:#4f17a8;
+      --pmi-purple-dark:#32106d;
+      --pmi-orange:#ff6b00;
+      --pmi-blue:#0073ce;
+      --bg:#f5f2fb;
+      --card:#ffffff;
+      --line:#e6e1f2;
+      --text:#1f2430;
+      --muted:#667085;
+      --danger:#b42318;
+      --success:#087443;
+      --shadow:0 18px 45px rgba(50,16,109,.13);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Aptos, Arial, sans-serif;background:radial-gradient(circle at top left, #fff 0, var(--bg) 40%, #f8fafc 100%);color:var(--text)}
+    button,input,select,textarea{font-family:inherit}
+    .hidden{display:none!important}
+    .login-page{min-height:100vh;display:grid;place-items:center;padding:28px}
+    .login-card{width:min(1080px,100%);display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:stretch}
+    .brand-panel,.form-panel,.card{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}
+    .brand-panel{padding:34px;position:relative;overflow:hidden}
+    .brand-panel:after{content:"";position:absolute;right:-80px;bottom:-80px;width:260px;height:260px;border-radius:50%;background:linear-gradient(135deg, rgba(79,23,168,.14), rgba(255,107,0,.18));}
+    .brand-head{display:flex;gap:18px;align-items:center;margin-bottom:30px}
+    .brand-head img{width:128px;max-height:72px;object-fit:contain}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:#efe8ff;color:var(--pmi-purple-dark);font-weight:800;font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+    h1{font-size:34px;line-height:1.08;margin:18px 0 12px;color:var(--pmi-purple-dark)}
+    .lead{font-size:16px;color:#475467;line-height:1.55;max-width:620px}
+    .feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:26px;position:relative;z-index:1}
+    .feature{padding:14px;border:1px solid #eadff8;border-radius:16px;background:#fff}
+    .feature strong{display:block;color:var(--pmi-purple-dark);margin-bottom:4px}
+    .feature span{font-size:13px;color:var(--muted)}
+    .form-panel{padding:24px}
+    .tabs{display:flex;background:#f3eefc;border-radius:16px;padding:5px;margin-bottom:16px}
+    .tab{flex:1;border:0;border-radius:12px;background:transparent;color:var(--pmi-purple-dark);font-weight:800;padding:11px;cursor:pointer}
+    .tab.active{background:#fff;box-shadow:0 6px 18px rgba(79,23,168,.12)}
+    .field{margin-bottom:12px}
+    label{display:block;font-size:12px;font-weight:800;color:#344054;margin-bottom:6px}
+    input,select,textarea{width:100%;border:1px solid #d6d0e4;border-radius:12px;background:#fff;padding:11px 12px;font-size:14px;color:#101828;outline:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--pmi-purple);box-shadow:0 0 0 3px rgba(79,23,168,.12)}
+    textarea{min-height:82px;resize:vertical}
+    .hint{font-size:12px;color:var(--muted);line-height:1.4}
+    .btn{border:0;border-radius:12px;padding:11px 14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:.15s ease;background:#f2f4f7;color:#344054}
+    .btn:hover{transform:translateY(-1px)}
+    .btn.primary{background:linear-gradient(135deg,var(--pmi-purple),#6f2bd1);color:#fff}
+    .btn.orange{background:var(--pmi-orange);color:#fff}
+    .btn.blue{background:var(--pmi-blue);color:#fff}
+    .btn.danger{background:#fee4e2;color:var(--danger)}
+    .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--pmi-purple-dark)}
+    .btn.small{padding:7px 10px;border-radius:9px;font-size:12px}
+    .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    .message{margin-top:12px;padding:10px 12px;border-radius:12px;background:#fff6ed;color:#9a3412;font-size:13px;border:1px solid #fed7aa}
+    .message.success{background:#ecfdf3;color:var(--success);border-color:#abefc6}
+    .message.error{background:#fef3f2;color:var(--danger);border-color:#fecdca}
+    .app-shell{min-height:100vh;display:flex;flex-direction:column}
+    .topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);box-shadow:0 8px 25px rgba(16,24,40,.06)}
+    .topbar-inner{display:flex;align-items:center;gap:14px;padding:10px 18px}
+    .topbar img{width:78px;max-height:46px;object-fit:contain}
+    .top-title{min-width:230px}
+    .top-title strong{display:block;color:var(--pmi-purple-dark);font-size:15px}
+    .top-title span{font-size:12px;color:var(--muted)}
+    .nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1}
+    .user-pill{margin-left:auto;display:flex;gap:8px;align-items:center;justify-content:flex-end;min-width:260px;font-size:12px;color:#475467}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;background:#f4f3ff;color:var(--pmi-purple-dark);font-weight:800}
+    .content{padding:18px;flex:1}
+    .home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
+    .card{padding:20px}
+    .card h2{margin:0 0 8px;color:var(--pmi-purple-dark)}
+    .card p{margin:0 0 14px;color:var(--muted);line-height:1.45}
+    .notice{background:#fffbeb;border:1px solid #fde68a;color:#854d0e;padding:12px 14px;border-radius:14px;margin-bottom:14px;font-size:13px}
+    .module-frame-wrap{height:calc(100vh - 92px);border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;box-shadow:var(--shadow)}
+    iframe{width:100%;height:100%;border:0;background:#fff}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(16,24,40,.56);z-index:50;display:grid;place-items:center;padding:20px}
+    .modal{width:min(1180px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:22px;box-shadow:0 28px 80px rgba(0,0,0,.25);border:1px solid var(--line)}
+    .modal-head{position:sticky;top:0;background:#fff;z-index:2;padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .modal-body{padding:18px}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+    table{border-collapse:collapse;width:100%;font-size:13px}
+    th,td{border-bottom:1px solid #edf0f7;padding:9px 10px;text-align:left;vertical-align:top}
+    th{background:#f6f3fb;color:#3b2a5e;font-size:12px;position:sticky;top:0;z-index:1}
+    tr:hover td{background:#fcfbff}
+    .status-ok{color:var(--success);font-weight:800}
+    .status-no{color:var(--danger);font-weight:800}
+    .split{display:grid;grid-template-columns:360px 1fr;gap:16px}
+    .checkbox-line{display:flex;align-items:center;gap:8px;margin:6px 0;color:#344054;font-size:13px}
+    .checkbox-line input{width:auto}
+
+    .status-badge{display:inline-flex;align-items:center;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:800}
+    .status-badge.pendente{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+    .status-badge.aprovado{background:#ecfdf3;color:#087443;border:1px solid #abefc6}
+    .status-badge.cancelado{background:#fef3f2;color:#b42318;border:1px solid #fecdca}
+    .status-badge.edicao{background:#eef4ff;color:#3538cd;border:1px solid #c7d7fe}
+    .status-badge.editado{background:#f4f3ff;color:#5925dc;border:1px solid #d9d6fe}
+    .filters{display:grid;grid-template-columns:1fr 1fr auto auto;gap:10px;align-items:end;margin-bottom:12px}
+    @media(max-width:900px){.filters{grid-template-columns:1fr}}
+    @media(max-width:900px){.login-card,.home-grid,.split{grid-template-columns:1fr}.topbar-inner{flex-wrap:wrap}.user-pill{margin-left:0;min-width:0}.row{grid-template-columns:1fr}}
+  </style>
+<link rel="stylesheet" href="portal.css"></head>
+<body>
+  <section id="loginPage" class="login-page">
+    <div class="login-card">
+      <div class="brand-panel">
+        <div class="brand-head"><img id="loginLogo" alt="PMI-MG" /><div><span class="eyebrow">Portal DAF PMI-MG</span><h1>Controle de acesso para Reembolso e Pagamento de Prestadores</h1></div></div>
+      </div>
+      <div class="form-panel">
+        <div class="tabs"><button class="tab active" id="tabLogin" onclick="showLoginTab('login')">Entrar</button><button class="tab" id="tabPass" onclick="showLoginTab('password')">Alterar senha</button></div>
+        <form id="loginForm" onsubmit="event.preventDefault(); doLogin();">
+          <div class="field"><label>Modo de login</label><select id="loginMode" onchange="toggleLoginMode()"><option value="email">E-mail + senha</option><option value="diretoria">Diretoria + senha</option></select></div>
+          <div class="field" id="loginEmailField"><label>E-mail cadastrado</label><input id="loginEmail" type="email" autocomplete="username" placeholder="seu.email@pmimg.org.br" required /></div>
+          <div class="field" id="loginDiretoriaField"><label>Diretoria</label><select id="loginDiretoria" required></select></div>
+          <div class="field"><label>Senha</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Digite sua senha" required /></div>
+          <div class="actions"><button class="btn primary" type="submit">Entrar no sistema</button></div>
+          <div id="loginMsg"></div>
+          
+        </form>
+        <form id="passwordForm" class="hidden" onsubmit="event.preventDefault(); changePasswordFromLogin();">
+          <div class="field"><label>E-mail cadastrado</label><input id="passEmail" type="email" autocomplete="username" required /></div>
+          <div class="field"><label>Senha atual</label><input id="oldPassword" type="password" autocomplete="current-password" required /></div>
+          <div class="field"><label>Nova senha (mínimo de 8 caracteres)</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required /></div>
+          <div class="field"><label>Confirmar nova senha</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required /></div>
+          <div class="actions"><button class="btn primary" type="submit">Salvar nova senha</button></div>
+          <div id="passMsg"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section id="appShell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <img id="topLogo" alt="PMI-MG" />
+        <div class="top-title"><strong>DAF Sistema Integrado</strong><span>Reembolso e Pagamento de Prestadores</span></div>
+        <nav class="nav">
+          <button class="btn ghost" onclick="showHome()">Início</button>
+          <button class="btn blue" id="btnReembolso" onclick="openModule('reembolso')">Sistema de Reembolso de Despesas</button>
+          <button class="btn orange" id="btnPagamento" onclick="openModule('pagamento')">Sistema de Pagamento de Prestadores</button>
+          <button class="btn ghost" id="btnUsers" onclick="openUserAdmin()">Controle de usuários</button>
+          <button class="btn primary" id="btnBudget" onclick="openBudgetAdmin()">Alterar orçamentação</button>
+          <button id="settings" hidden class="btn primary" onclick="configure()">Configurações do Sistema</button><button class="btn ghost" id="btnCalls" onclick="openCallsControl()">Controle de despesas e pagamentos</button>
+        </nav>
+        <div class="user-pill"><span class="pill" id="currentUserPill"></span><button class="btn small danger" onclick="logout()">Sair</button></div>
+      </div>
+    </header>
+    <main class="content">
+      <section id="homeView">
+        <div class="notice" id="activeNotice"></div><div hidden class="notice" id="pendenciasDAF" role="status"></div>
+        <div class="home-grid">
+          <div class="card"><h2>Reembolso de despesas</h2><p>Realize reembolsos de despesas de viagens ou de projetos do PMI-MG</p><button class="btn blue" onclick="openModule('reembolso')">Acessar Reembolso</button></div>
+          <div class="card"><h2>Prestadores de serviço</h2><p>Pague prestadores de serviço de qualquer projeto do PMI-MG</p><button class="btn orange" onclick="openModule('pagamento')">Acessar Prestadores</button></div>
+          <div class="card"><h2>Administração DAF</h2><p>Controle usuários, permissões e a base de orçamentação única dos dois módulos.</p><div class="actions"><button class="btn ghost" id="homeUsersBtn" onclick="openUserAdmin()">Controle de usuários</button><button class="btn primary" id="homeBudgetBtn" onclick="openBudgetAdmin()">Alterar orçamentação</button><button class="btn ghost" id="homeCallsBtn" onclick="openCallsControl()">Controle de chamados</button></div></div>
+        </div>
+        <a id="manualLink" class="btn ghost" target="_blank" rel="noopener noreferrer">Ajuda? Acesse o manual da DAF</a>
+      </section>
+      <section id="moduleView" class="hidden">
+        <div class="notice" id="moduleNotice"></div>
+        <div class="module-frame-wrap"><iframe id="moduleFrame" title="Módulo DAF"></iframe></div>
+      </section>
+    </main>
+  </section>
+
+  <div id="userModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head"><h2>Controle de usuários e acessos</h2><button class="btn ghost" onclick="closeModal('userModal')">Fechar</button></div>
+      <div class="modal-body split">
+        <div class="card" style="box-shadow:none">
+          <h2 id="userFormTitle">Novo usuário</h2>
+          <input type="hidden" id="editUserEmail" />
+          <div class="field"><label>E-mail</label><input id="adminEmail" type="text" placeholder="usuario@pmimg.org.br" /></div>
+          <div class="field"><label>Perfil</label><select id="adminRole"><option value="DIRETORIA">Diretoria</option><option value="VOLUNTARIO">Voluntário</option><option value="BPO">BPO</option><option value="APROVADORES">Aprovadores</option><option value="DAF_ADMIN">Executivo/Diretor DAF</option></select></div>
+          <div class="field"><label>Diretoria padrão</label><select id="adminDiretoria"></select></div>
+          <label class="checkbox-line"><input id="adminActive" type="checkbox" checked /> Usuário ativo</label>
+          <label class="checkbox-line"><input id="adminCanReembolso" type="checkbox" checked /> Acessa Reembolso</label>
+          <label class="checkbox-line"><input id="adminCanPagamento" type="checkbox" checked /> Acessa Prestadores</label>
+          <label class="checkbox-line"><input id="adminCanManage" type="checkbox" /> Pode controlar usuários</label>
+          <label class="checkbox-line"><input id="adminCanBudget" type="checkbox" /> Pode alterar orçamentação</label>
+          <div class="actions"><button class="btn primary" onclick="saveUserFromAdmin()">Salvar usuário</button><button class="btn ghost" onclick="resetUserForm()">Novo</button></div>
+          <p class="hint">Para o perfil Diretoria, selecione a diretoria padrão. O login será gerado automaticamente.</p>
+        </div>
+        <div>
+          <div class="actions" style="margin-top:0;margin-bottom:10px"><button class="btn ghost" onclick="exportUsersJson()">Exportar usuários JSON</button><label class="btn ghost" for="importUsersFile">Importar usuários JSON</label><input id="importUsersFile" type="file" accept=".json,application/json" class="hidden" onchange="importUsersJson(this.files[0]); this.value=''" /></div>
+          <div class="table-wrap"><table id="usersTable"></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="budgetModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head"><h2>Orçamentação unificada dos dois HTMLs</h2><button class="btn ghost" onclick="closeModal('budgetModal')">Fechar</button></div>
+      <div class="modal-body split">
+        <div class="card" style="box-shadow:none">
+          <h2 id="budgetFormTitle">Novo registro</h2>
+          <input type="hidden" id="budgetIndex" />
+          <div class="field"><label>Diretoria</label><select id="budgetDiretoria"></select></div>
+          <div class="field"><label>Nome do projeto/operação</label><input id="budgetNome" /></div>
+          <div class="field"><label>Nº do projeto/operação</label><input id="budgetTag" placeholder="PMIMG-PRJ-DAF-2026-01" /></div>
+          <div class="row"><div class="field"><label>Centro de Custo</label><input id="budgetCC" /></div><div class="field"><label>Centro de Receita</label><input id="budgetCR" /></div></div>
+          <div class="row"><div class="field"><label>Budget Receita</label><input id="budgetReceita" placeholder="R$ 0,00" /></div><div class="field"><label>Budget Custo</label><input id="budgetCusto" placeholder="R$ 0,00" /></div></div>
+          <div class="field"><label for="budgetConta">Conta de pagamento</label><select id="budgetConta"><option value="" disabled>Não definida</option><option selected>C1</option><option>C2</option></select><small>Novos projetos usam C1 por padrão. Se necessário, selecione C2.</small></div>
+          <div class="field"><label>Ano</label><input id="budgetAno" value="2026" /></div>
+          <div class="actions"><button class="btn primary" onclick="saveBudgetRecord()">Salvar registro</button><button class="btn ghost" onclick="resetBudgetForm()">Novo</button></div>
+          <div class="actions"><button class="btn ghost" onclick="exportBudgetJson()">Exportar JSON</button><label class="btn ghost" for="importBudgetFile">Importar JSON/CSV</label><input id="importBudgetFile" type="file" accept=".json,.csv,text/csv,application/json" class="hidden" onchange="window.importBudgetFile(this.files[0]); this.value=''" /></div>
+          <p class="hint">Após salvar, a base é gravada no servidor e sincronizada automaticamente com Reembolso e Prestadores.</p>
+        </div>
+        <div>
+          <div class="notice" id="budgetNotice"></div>
+          <div class="table-wrap"><table id="budgetTable"></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="callsModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head"><h2>Controle de despesas e pagamentos</h2><button class="btn ghost" onclick="closeModal('callsModal')">Fechar</button></div>
+      <div class="modal-body">
+        <div class="callFilters">
+          <label>Buscar chamado<input type="search" id="lookup" placeholder="Protocolo, projeto ou solicitante" oninput="renderCallsTable()"></label>
+          <label>Conta<select id="callAccount" onchange="renderCallsTable()"><option value="">Todas</option><option>C1</option><option>C2</option></select></label>
+          <label>Situação<select id="callStatus" onchange="renderCallsTable()"><option value="">Todas</option><option>Pendente</option><option>Aprovado</option><option>Recusado</option><option>Recusado pelo BPO</option><option>Cancelado</option></select></label>
+          <label>Data inicial<input id="callDateFrom" type="date" onchange="renderCallsTable()"></label>
+          <label>Data final<input id="callDateTo" type="date" onchange="renderCallsTable()"></label>
+          <button class="btn ghost" onclick="clearCallFilters()">Limpar filtros</button>
+        </div>
+        <div class="actions callTools">
+          <button class="btn ghost" id="quickPending" onclick="togglePending()">Ver pendentes</button>
+          <span id="callsNotice" role="status"></span>
+          <small id="syncStatus" role="status"></small><button class="btn primary" onclick="exportCallsExcel(this)">Exportar Excel</button>
+          <button class="btn ghost" onclick="exportCallsCsv()">Exportar CSV</button>
+          <button class="btn ghost" onclick="openCallsControl()">Atualizar</button>
+        </div>
+        <div class="table-wrap"><table id="callsTable"></table></div>
+      </div>
+    </div>
+  </div>
+
+<dialog id="panel"></dialog><script src="config.js"></script><script src="original.js"></script><script src="detalhes.js"></script><script src="portal.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script src="excel.js"></script></body></html>
