@@ -1,0 +1,13 @@
+privado/
+.env
+node_modules/
+DAF-homologacao.zip
+.env.*
+!.env.example
+*.bin
+*.bak
+*.pem
+*.key
+*.zip
+*.log
+.DS_Store
