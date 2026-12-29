@@ -652,3 +652,38 @@ test("Senha temporária exige troca antes de emitir sessão para e-mail e direto
     assert.ok((await login(email,next)).token);
   }
 });
+
+test("Seis falhas bloqueiam só a conta por 30 segundos, sem renovar o prazo", async t => {
+  const { login, run, secret } = await setup();
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  for (let i = 0; i < 6; i++) {
+    await assert.rejects(login(admin.email, "x"), /8 a 256/);
+    if (i < 5) now += 7000;
+  }
+  await assert.rejects(login(), /30 segundos/);
+  assert.ok((await login("dir:" + dir.toLowerCase())).token);
+  now += 29999;
+  await assert.rejects(run({ action: "password", user: admin.email.toUpperCase(),
+    password: secret, next: randomUUID() }), /1 segundo\./);
+  now++;
+  assert.ok((await login()).token);
+});
+
+test("Senha provisória comum nunca concede sessão e deixa de funcionar após a troca", async () => {
+  const {run, login, state, token} = await setup();
+  const temporary = randomBytes(4).toString("hex");
+  for (const email of [admin.email, "dir:" + dir.toLowerCase()]) {
+    const u = state().users.find(user => user.email === email);
+    u.hash = await password(temporary);
+    u.mustChangePassword = true;
+    await assert.rejects(run({action:"read"},token), /Sessão inválida/);
+    assert.deepEqual(await login(email,temporary), {result:{mustChangePassword:true}});
+    const next = randomUUID();
+    const change = value => run({action:"password", user:email, password:temporary, next:value});
+    await assert.rejects(change(temporary), /diferente/);
+    await change(next);
+    await assert.rejects(login(email, temporary), /Credenciais/);
+    assert.ok((await login(email, next)).token);
+  }
+});

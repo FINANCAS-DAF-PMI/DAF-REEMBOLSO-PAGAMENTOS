@@ -127,14 +127,20 @@ export function service(store, google) {
       publish(s);
     }
     if (login) {
-      for (const [key, times] of attempts)
-        if (Date.now() - times.at(-1) > 300000) attempts.delete(key);
+      const now = Date.now();
+      const maxFailures = 6, lockMs = 30_000, windowMs = 5 * 60_000;
+      for (const [key, times] of attempts) {
+        const ttl = times.length >= maxFailures ? lockMs : windowMs;
+        if (now - times.at(-1) >= ttl) attempts.delete(key);
+      }
       check(user.length < 255);
-      const recent = (attempts.get(user) || []).filter(
-        (t) => Date.now() - t < 300000,
-      );
-      check(recent.length < 6, "Tente novamente em cinco minutos");
-      attempts.set(user, [...recent, Date.now()]);
+      const previous = attempts.get(user) || [];
+      if (previous.length >= maxFailures) {
+        const seconds = Math.ceil((previous.at(-1) + lockMs - now) / 1000);
+        check(false, "Tente novamente em " + seconds + (seconds === 1 ? " segundo." : " segundos."));
+      }
+      const recent = previous.filter(t => now - t < windowMs);
+      attempts.set(user, [...recent, now]);
       check(
         u?.active &&
           u.hash &&
