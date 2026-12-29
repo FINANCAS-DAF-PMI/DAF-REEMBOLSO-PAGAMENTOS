@@ -146,10 +146,14 @@ export function service(store, google) {
       );
       attempts.delete(user);
       if (a === "password") {
+        check(p.next !== p.password, "Escolha uma senha diferente da atual.");
+        check(p.next !== "12345678", "Escolha uma senha menos previsível.");
         u.hash = await password(p.next);
+        delete u.mustChangePassword;
         await save("Senha alterada");
         return {};
       }
+      if (u.mustChangePassword) return {result:{mustChangePassword:true}};
       token = randomBytes(32).toString("hex");
       sessions.set(token, {
         user,
@@ -188,6 +192,7 @@ export function service(store, google) {
             "Informe a diretoria",
           );
           const next = {
+            ...((prev?.mustChangePassword || p.target === name) ? {mustChangePassword:true} : {}),
             email: name,
             defaultDiretoria: r.defaultDiretoria,
             role: r.role,

@@ -88,13 +88,17 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 async function doLogin() {
   try {
-    await api("login", {
-      user:
-        value("loginMode") === "email"
-          ? value("loginEmail")
-          : "dir:" + value("loginDiretoria"),
-      password: value("loginPassword"),
-    });
+    const user = value("loginMode")==="email" ? value("loginEmail") : "dir:"+value("loginDiretoria");
+    const password = value("loginPassword");
+    const result = await api("login",{user,password});
+    if(result?.mustChangePassword){
+      showLoginTab("password");
+      el("passwordForm").reset();
+      el("passEmail").value=user;
+      el("oldPassword").value=password;
+      message("passMsg","Senha temporária confirmada. Crie uma senha pessoal com pelo menos 8 caracteres para entrar.");
+      el("newPassword").focus();
+    }
   } catch (e) {
     message("loginMsg", e.message, "error");
   } finally {
@@ -122,7 +126,9 @@ async function changePasswordFromLogin() {
       next: value("newPassword"),
     });
     el("passwordForm").reset();
-    message("passMsg", "Senha alterada");
+    showLoginTab("login");
+    message("loginMsg","Senha alterada. Entre com a nova senha.");
+    el("loginPassword").focus();
   } catch (e) {
     message("passMsg", e.message, "error");
   }

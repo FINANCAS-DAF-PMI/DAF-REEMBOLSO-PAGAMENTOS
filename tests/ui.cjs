@@ -23,10 +23,10 @@ const { chromium } = require("playwright"),
     };
     const { service, password } = await import("../server/service.mjs");
     const { initial } = await import("../server/rules.mjs");
-    const secret = crypto.randomUUID();
+    const secret = crypto.randomUUID(), temporary = crypto.randomUUID().slice(0,8);
     let db = {
       ...initial(),
-      users: [{ ...me, active: true, hash: await password(secret) }],
+      users: [{ ...me, active: true, mustChangePassword:true, hash: await password(temporary) }],
       budget: [
         {
           nome: "Projeto fictício",
@@ -92,6 +92,14 @@ const { chromium } = require("playwright"),
     await page.route("**/*", handler);
     await page.goto("http://localhost/index.html");
     await page.fill("#loginEmail", me.email);
+    await page.fill("#loginPassword",temporary);
+    await page.click("#loginForm button");
+    await page.waitForSelector("#passwordForm:not(.hidden)",{timeout:3500});
+    assert.equal(await page.inputValue("#passEmail"),me.email);
+    await page.fill("#newPassword",secret);
+    await page.fill("#confirmPassword",secret);
+    await page.click("#passwordForm button");
+    await page.waitForSelector("#loginForm:not(.hidden)",{timeout:3500});
     await page.fill("#loginPassword", secret);
     await page.click("#loginForm button");
     await page.waitForSelector("#settings", { timeout: 2500 });

@@ -636,3 +636,19 @@ test("Chamado de outro usuário não invalida rascunho em edição", async()=>{
   await run(draft,other.token);
   await assert.rejects(run(draft,other.token),/Rascunho alterado/);
 });
+
+test("Senha temporária exige troca antes de emitir sessão para e-mail e diretoria",async()=>{
+  const {run,state,login,secret}=await setup();
+  for(const email of [admin.email,"dir:"+dir.toLowerCase()]){
+    state().users.find(u=>u.email===email).mustChangePassword=true;
+    const result=await login(email);
+    assert.deepEqual(result,{result:{mustChangePassword:true}});
+    const change=next=>run({action:"password",user:email,password:secret,next});
+    await assert.rejects(change(secret),/diferente/);
+    await assert.rejects(change("12345678"),/previsível/);
+    const next=randomUUID();
+    await change(next);
+    await assert.rejects(login(email),/Credenciais/);
+    assert.ok((await login(email,next)).token);
+  }
+});

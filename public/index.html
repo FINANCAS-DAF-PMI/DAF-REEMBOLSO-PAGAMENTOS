@@ -123,7 +123,7 @@
           
         </form>
         <form id="passwordForm" class="hidden" onsubmit="event.preventDefault(); changePasswordFromLogin();">
-          <div class="field"><label>E-mail cadastrado</label><input id="passEmail" type="email" autocomplete="username" required /></div>
+          <div class="field"><label for="passEmail">E-mail ou acesso da diretoria</label><input id="passEmail" type="text" autocomplete="username" required /></div>
           <div class="field"><label>Senha atual</label><input id="oldPassword" type="password" autocomplete="current-password" required /></div>
           <div class="field"><label>Nova senha (mínimo de 8 caracteres)</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required /></div>
           <div class="field"><label>Confirmar nova senha</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required /></div>

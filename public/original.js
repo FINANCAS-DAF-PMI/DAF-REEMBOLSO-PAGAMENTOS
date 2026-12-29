@@ -65,6 +65,7 @@ function init() {
 document.addEventListener("DOMContentLoaded", init);
 
 function showLoginTab(tab) {
+  if (tab==="login") document.getElementById("passwordForm").reset();
   document
     .getElementById("tabLogin")
     .classList.toggle("active", tab === "login");
