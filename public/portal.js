@@ -35,6 +35,12 @@ async function api(action, p = {}) {
     }
     throw Error(r.error);
   }
+  if (r.update && r.update.revision >= callsRevision) {
+    state.calls = r.update.calls;
+    callsRevision = r.update.revision;
+    state.revision = r.update.revision;
+    refreshNotices();
+  }
   if (r.me && r.flowVersion !== 2)
     throw Error(
       "Servidor desatualizado. Abra a versão correspondente do portal.",
@@ -67,12 +73,7 @@ async function api(action, p = {}) {
         u.role === "DIRETORIA" ? "diretoria" : "email",
       );
     el("settings").hidden = !r.config;
-    const n = r.calls.filter((x) => x.pending?.length).length;
-    const aviso = el("pendenciasDAF");
-    aviso.hidden = !r.config || !n;
-    aviso.textContent =
-      n +
-      " chamado(s) com pendência de envio ou de arquivo. Consulte o Controle de chamados.";
+    refreshNotices();
   }
   return r.result;
 }
@@ -417,7 +418,7 @@ async function submitFrame(w) {
     stage(
       c.numero + " • Confirmando armazenamento e processando comunicações…",
     );
-    await api("drive", { id: c.id, name, zip: await base64(blob) });
+    await api("drive", { background: true, id: c.id, name, zip: await base64(blob) });
     const saved = state.calls.find((x) => x.id === c.id);
     const ok = saved?.notified === "Pendente";
     stage(
@@ -436,13 +437,30 @@ async function submitFrame(w) {
     processing = false;
   }
 }
+function refreshNotices() {
+  const n = state.calls.filter(c => c.pending?.length && !c.deliveryId).length;
+  const aviso = el("pendenciasDAF");
+  aviso.hidden = !state.config || !n;
+  aviso.textContent = n + " chamado(s) com pendência de envio ou de arquivo. Consulte o Controle de chamados.";
+  const info = document.getElementById("deliveryStatus");
+  if (info) {
+    const c = state.calls.find(x=>x.id === info.dataset.call);
+    if (c && !c.deliveryId) {
+      info.textContent = c.notified === c.status
+        ? "Arquivo salvo no Drive. O serviço de e-mail aceitou a confirmação para o solicitante."
+        : "Solicitação registrada. A confirmação está pendente. Consulte o Controle de chamados. Não é necessário realizar uma nova solicitação.";
+    }
+  }
+}
 function completion(c, ok, link) {
   const box = document.createElement("dialog");
   box.style.cssText =
     "width:min(94vw,640px);overflow-wrap:anywhere;padding:24px;border:0;border-radius:16px";
   box.innerHTML =
-    '<div style="color:#15803d;font-size:42px">✓</div><h2>SOLICITAÇÃO CONCLUÍDA COM SUCESSO!</h2><p>' +
-    (ok
+    '<div style="color:#15803d;font-size:42px">✓</div><h2>SOLICITAÇÃO CONCLUÍDA COM SUCESSO!</h2><p id="deliveryStatus" role="status">' +
+    (c.deliveryId
+      ? "O arquivo foi salvo no Drive. Os avisos estão sendo processados. Você pode acompanhar o envio no Controle de chamados."
+      : ok
       ? "Sua solicitação foi registrada e encaminhada para análise.<br>Você receberá um e-mail de confirmação no endereço abaixo."
       : "Sua solicitação foi registrada com sucesso. O envio do e-mail de confirmação está pendente. Não é necessário realizar uma nova solicitação.") +
     "</p><strong>" +
@@ -469,6 +487,7 @@ function completion(c, ok, link) {
     ) +
     '</p></details><div class="actions"><button id="backDone" class="btn ghost">Voltar à tela anterior</button><button id="newDone" class="btn primary">Nova solicitação</button></div>';
   document.body.append(box);
+  box.querySelector("#deliveryStatus").dataset.call = c.id;
   box.querySelector("details").append(link.cloneNode(true));
   box.onclose = () => {
     const frame = el("moduleFrame");
@@ -499,12 +518,12 @@ function renderCallsTable() {
     (rows.length ? "" : '<tr><td colspan="7">Nenhum chamado encontrado. Confira os filtros.</td></tr>') +
     rows.map((c) => {
         let ops = button("detail", "Detalhes");
-        if (c.sent && state.approver && c.status === "Pendente")
+        if (!c.deliveryId && c.sent && state.approver && c.status === "Pendente")
           ops += button("Aprovado", "Aprovar") + button("Recusado", "Recusar");
-        if (state.me.role === "BPO" && c.status === "Aprovado")
+        if (!c.deliveryId && state.me.role === "BPO" && c.status === "Aprovado")
           ops += button("Recusado", "Recusar pelo BPO");
         if (
-          c.file &&
+          !c.deliveryId && c.file &&
           ((c.status === "Pendente" &&
             (state.approver || c.owner === state.me.email)) ||
             (c.status === "Aprovado" && state.approver))
@@ -515,16 +534,16 @@ function renderCallsTable() {
         if (c.owner === state.me.email && !c.sent && c.tech !== "Legado")
           ops += button("retry", "Retomar");
         if (
-          c.sent &&
+          c.sent && (!c.deliveryId || c.retryDelivery) &&
           (c.pending?.length || c.notified !== c.status) &&
           (state.approver || c.owner === state.me.email)
         )
           ops += button("notify", "Retomar notificação");
         const type = c.kind==="pagamento" ? "Prestador" : "Reembolso";
-        const notice = [c.bpoWarning,...(c.pending || [])].filter(Boolean).join(" • ");
+        const notice = [c.bpoWarning,...(c.deliveryId ? [] : c.pending || [])].filter(Boolean).join(" • ");
         const status = ["Pendente","Aprovado","Recusado","Recusado pelo BPO","Cancelado"].includes(c.status) ? c.status : "Outro";
         const bpo = c.dispatch?.bpo?.ok ? "ZIP enviado ao BPO" : c.bpoEligible ? "BPO pendente" : "BPO não acionado";
-        const mail = c.notified === c.status ? "E-mail aceito pelo serviço" : "Aviso pendente";
+        const mail = c.retryDelivery ? "Retome o processamento" : c.deliveryId ? "Processando comunicações…" : c.notified === c.status ? "E-mail aceito pelo serviço" : "Aviso pendente";
         return `<tr data-id="${esc(c.id)}">
           <td data-label="Protocolo"><b>${esc(c.numero)}</b><small>${type} · ${esc(c.data?.split("-").reverse().join("/"))}</small>
           ${c.origin ? "<small>Origem · "+esc(c.origin)+"</small>" : ""}</td>
@@ -544,14 +563,31 @@ function renderCallsTable() {
 el("callsTable").onclick = async (e) => {
   const a = e.target.dataset.action;
   if (!a) return;
-  const id = e.target.closest("tr").dataset.id,
-    c = await api("detail", { id });
-  if (a === "detail")
-    return showCallDetails(c, c.sent && c.file && ((state.approver && c.status === "Pendente") ||
-      (state.me.role === "BPO" && c.status === "Aprovado")),
-      action => handleCallAction(c, action));
-  await handleCallAction(c, a);
+  const id = e.target.closest("tr").dataset.id;
+  const summary = state.calls.find(c => c.id === id);
+  if (!summary || activeActions.has(id)) return;
+  activeActions.add(id);
+  const button = e.target, label = button.textContent;
+  button.disabled = true;
+  try {
+    if (a === "detail" || a === "redo" || (a === "retry" && !summary.file)) {
+      button.textContent = "Abrindo…";
+      const c = await api(a === "redo" ? "redo" : "detail", { id });
+      if (a === "detail")
+        return showCallDetails(c, !c.deliveryId && c.sent && c.file &&
+          ((state.approver && c.status === "Pendente") ||
+           (state.me.role === "BPO" && c.status === "Aprovado")),
+          action => handleCallAction(c, action));
+      return await handleCallAction(c, a);
+    }
+    await handleCallAction(summary, a);
+  } finally {
+    activeActions.delete(id);
+    button.disabled = false;
+    button.textContent = label;
+  }
 };
+const activeActions = new Set();
 async function handleCallAction(c, a) {
   const id = c.id;
   if (
@@ -576,7 +612,15 @@ async function handleCallAction(c, a) {
       (a === "Aprovado" && !await confirmApproval(c)) ||
       (a === "Cancelado" && !confirm(a + " • " + c.numero + "?"))
     ) return;
-    await api("decision", { id, status: a, reason });
+    const busy = document.createElement("dialog");
+    busy.className = "sending";
+    busy.innerHTML = '<div class="spinner"></div><p role="status">Salvando decisão…</p>';
+    busy.oncancel = e => e.preventDefault();
+    document.body.append(busy);
+    busy.showModal();
+    try {
+      await api("decision", { id, status: a, reason, background: true, previousStatus: c.status });
+    } finally { busy.remove(); }
   }
   renderCallsTable();
   return true;
@@ -818,6 +862,7 @@ async function syncCalls() {
     if (update.calls && update.revision>callsRevision) {
       state.calls=update.calls;
       callsRevision=update.revision;
+      refreshNotices();
       if (!el("callsModal").classList.contains("hidden")) renderCallsTable();
     }
     status.textContent="Atualização automática ativa";

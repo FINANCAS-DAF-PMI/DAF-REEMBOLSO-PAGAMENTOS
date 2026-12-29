@@ -687,3 +687,74 @@ test("Senha provisória comum nunca concede sessão e deixa de funcionar após a
     assert.ok((await login(email, next)).token);
   }
 });
+
+test("Decisão salva antes do Google, sem travar outra conta nem repetir comunicações",async()=>{
+  const fixture = await setup();
+  const {result:c}=await fixture.run(create(),fixture.token);
+  await fixture.run({action:"drive",id:c.id,zip:zip(c),name:nome(c,"zip")},fixture.token);
+  let saved=structuredClone(fixture.state()), writes=0, reads=0;
+  const store={
+    read:async()=>{reads++;return {state:structuredClone(saved),sha:saved.revision}},
+    write:async(s,sha)=>{assert.equal(saved.revision,sha);saved=structuredClone(s);writes++;return s.revision}
+  };
+  const hold=Promise.withResolvers(),done=Promise.withResolvers(),sent=[];
+  const run=service(store,async(action,d)=>{
+    sent.push(action);
+    await hold.promise;
+    if(action==="rename") return {id:d.id,name:d.name};
+    return "aceito";
+  });
+  const user=admin.email;
+  const {token}=await run({action:"login",user,password:fixture.secret});
+  const choose={action:"decision",status:"Recusado",reason:"Rever",id:c.id,background:true};
+  const {update}=await run(choose,token);
+  assert.equal(writes,1);
+  assert.equal(update.calls[0].status,"Recusado");
+  assert.ok(update.calls[0].deliveryId);
+  assert.equal(update.calls[0].notified,"Pendente");
+  const prior=reads;
+  const redo=await run({action:"redo",id:c.id},token);
+  assert.equal(reads,prior);
+  assert.equal(redo.result.numero,c.numero);
+  assert.deepEqual(redo.result.draft.attachments,c.draft.attachments);
+  await assert.rejects(run(choose,token),/andamento/);
+  await assert.rejects(run({action:"redo",id:c.id},"inválido"),/Sessão/);
+  const other=await run(create(),token);
+  assert.notEqual(other.result.id,c.id);
+  const write=store.write;
+  store.write=async(...args)=>{const rev=await write(...args);done.resolve();return rev};
+  hold.resolve();
+  await done.promise;
+  assert.equal(saved.calls.length,2);
+  assert.equal(writes,3);
+  assert.equal(saved.calls[0].deliveryId,undefined);
+  assert.equal(saved.calls[0].notified,"Recusado");
+  assert.deepEqual(sent,["rename","dispatch"]);
+  assert.ok(saved.events.some(x=>x.action==="Arquivo renomeado"));
+  await run({action:"notify",id:c.id},token);
+  assert.deepEqual(sent,["rename","dispatch"]);
+});
+
+test("Reinício retoma somente a notificação que já estava registrada e preserva o ZIP do BPO",async()=>{
+  const f=await setup();
+  const {result:c}=await f.run(create(),f.token);
+  await f.run({action:"drive",id:c.id,zip:zip(c),name:nome(c,"zip")},f.token);
+  const state=structuredClone(f.state());
+  const call=state.calls[0];
+  Object.assign(call,{deliveryId:randomUUID(),status:"Aprovado",decidedBy:admin.email,
+    decidedAt:new Date().toISOString(),bpoEligible:true});
+  const done=Promise.withResolvers(),sent=[];
+  service({read:async()=>({state:structuredClone(state)}),write:async s=>done.resolve(s)},async(a,d)=>{
+    sent.push(d.type);
+    if(d.type==="bpo") {
+      assert.equal(d.file.hash,call.file.hash);
+      throw Error("simulação");
+    }
+    return "aceito";
+  },state);
+  const updated=await done.promise;
+  assert.deepEqual(sent,["requester","bpo"]);
+  assert.equal(updated.calls[0].notified,"Aprovado");
+  assert.equal(updated.calls[0].deliveryId,undefined);
+  assert.match(updated.calls[0].pending.join(" "),/BPO/);
+});

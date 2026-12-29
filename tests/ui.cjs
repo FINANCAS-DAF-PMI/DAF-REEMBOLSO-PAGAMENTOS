@@ -492,8 +492,9 @@ const { chromium } = require("playwright"),
       await page.keyboard.press("Escape");
       assert.ok(await page.isVisible("dialog.sending[open]"));
       await page.waitForSelector("#backDone",{timeout:10000});
+      await page.waitForFunction(() => !getCalls().at(-1).deliveryId, null, { timeout: 3500 });
       if (kind === "pagamento") {
-        assert.match(await frame.locator("#stage").innerText(), /Envio aceito/);
+        assert.match(await page.locator("#deliveryStatus").innerText(), /aceitou a confirmação/);
         assert.deepEqual(deliveries[0].destination.to, ["edit@example.org"]);
         assert.match(
           deliveries[0].subject,
@@ -683,6 +684,12 @@ const { chromium } = require("playwright"),
     }
     assert.equal(deliveries.filter(m=>m.type==="bpo").length,2);
     await payer.close();
+    await page.locator('tr[data-id="'+refused.id+'"] [data-action="redo"]').click({timeout:4000});
+    await page.waitForFunction(numero=>document.getElementById("moduleFrame").contentWindow.originNumber===numero,
+      refused.numero,{timeout:5000});
+    const reopened = page.frameLocator("#moduleFrame");
+    assert.equal(await reopened.locator("#requestEmail").inputValue(),refused.solicitante);
+    assert.equal(await reopened.locator("#requesterName").inputValue(),refused.draft.header.requesterName);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -56,7 +56,10 @@ export function github() {
     check((await request()).private === true, "Exigido repositório privado");
   }
   return {
-    async read() {
+    async read({forUpdate = false} = {}) {
+      // Só para uma operação que exige gravação condicional antes de responder.
+      // O GitHub rejeita o SHA antigo se outro processo mudou a base.
+      if (forUpdate && cached) return {state:open(cached.bytes,key), sha:cached.sha};
       await guard();
       const path = "/contents/"+file,
         meta = await request(path);
@@ -75,11 +78,17 @@ export function github() {
         buf.length < 70000000,
         "Limite do repositório piloto. Migre os dados antes de continuar.",
       );
-      const saved = await request("/contents/"+file, {
+      let saved;
+      try {
+        saved = await request("/contents/"+file, {
           message: "Atualização DAF " + state.revision,
           sha,
           content: buf.toString("base64"),
         });
+      } catch (error) {
+        cached = null;
+        throw error;
+      }
       check(saved.content?.sha, "Gravação sem confirmação do GitHub");
       cached={sha:saved.content.sha,bytes:buf};
       return saved.content.sha;

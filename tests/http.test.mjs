@@ -31,7 +31,11 @@ test("HTTP local e HTTPS autorizado compartilham chamadas. Origem desconhecida �
   assert.equal(sync.calls[0].numero,"PAGDAF26001");
   assert.equal(reads,2);
   assert.equal((await fetch(base+"/.env")).status,400);
-  assert.equal((await fetch(base+"/")).status,200);
+  const asset = await fetch(base+"/");
+  assert.equal(asset.status,200);
+  assert.ok(asset.headers.get("etag"));
+  assert.equal((await fetch(base+"/",{headers:{"If-None-Match":asset.headers.get("etag")}})).status,304);
+  assert.equal((await send(env.ORIGIN,{action:"sync",since:remote.revision},local.token)).headers.get("cache-control"),"no-store");
 });
 
 test("Render aceita a URL automática, expõe saúde sem dados e rejeita outras origens",async t=>{

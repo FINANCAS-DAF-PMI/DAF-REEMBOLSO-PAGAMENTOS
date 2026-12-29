@@ -1,10 +1,12 @@
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { service } from "./service.mjs";
 import { check } from "./rules.mjs";
 
-export function app(store, dispatch, env=process.env) {
-  const execute = service(store, dispatch);
+export function app(store, dispatch, env=process.env, initialState) {
+  const assets = new Map();
+  const execute = service(store, dispatch, initialState);
   const origin = env.ORIGIN || env.RENDER_EXTERNAL_URL || "http://127.0.0.1:8080";
   const origins = new Set([origin]);
   if (env.REMOTE_ORIGIN) {
@@ -49,16 +51,26 @@ export function app(store, dispatch, env=process.env) {
       }
       const file = req.url === "/" ? "index.html" : req.url.slice(1);
       check(/^[a-z]+\.(js|css|html)$/.test(file));
-      const bytes = await readFile(
-        new URL("../public/" + file, import.meta.url),
-      );
+      let asset = assets.get(file);
+      if (!asset) {
+        const bytes = await readFile(new URL("../public/" + file, import.meta.url));
+        asset = {bytes, etag:'"' + createHash("sha256").update(bytes).digest("hex") + '"'};
+        assets.set(file, asset);
+      }
+      // Apenas arquivos públicos do servidor. Respostas da API seguem no-store.
+      res.setHeader("Cache-Control", "public, no-cache");
+      res.setHeader("ETag", asset.etag);
+      if (req.headers["if-none-match"] === asset.etag) {
+        res.writeHead(304);
+        return res.end();
+      }
       res.setHeader(
         "Content-Type",
         { js: "text/javascript", css: "text/css", html: "text/html" }[
           file.split(".")[1]
         ] + "; charset=utf-8",
       );
-      res.end(bytes);
+      res.end(asset.bytes);
     } catch (e) {
       console.error(new Date().toISOString(), e.safe ? e.message : e.name);
       res.writeHead(400, { "Content-Type": "application/json" });

@@ -1,3 +1,4 @@
+import { deliveries } from "./entregas.mjs";
 import { validarPacote } from "./pacote.mjs";
 import { message, processCall } from "./mensagens.mjs";
 import nomeDAF from "../public/nomes.js";
@@ -75,25 +76,48 @@ function summaries(s) {
 
 function visibleCalls(snapshot,u) {
   return snapshot.calls.filter(c=>visible(c,u)).map(c=>({
-    ...c, canRedo:c.canRedo && allowed(u,c.kind)
+    ...c, ...(snapshot.stalled.has(c.deliveryId) ? {retryDelivery:true} : {}), canRedo:c.canRedo && allowed(u,c.kind)
   }));
 }
-export function service(store, google) {
-  let snapshot;
+export function service(store, google, initialState) {
+  let snapshot, redoDrafts;
+  const enqueue = fn => {
+    const task = queue.then(fn);
+    queue = task.catch(() => {});
+    return task;
+  };
+  const delivery = deliveries(store, google, enqueue, publish);
   function publish(s) {
-    snapshot = { revision:s.revision, users:structuredClone(s.users), calls:structuredClone(summaries(s)) };
+    redoDrafts = new Map(s.calls.filter(c => !c.removed && refused(c.status) && !c.origin)
+      .map(c => [c.id,c.draft]));
+    snapshot = { stalled:delivery.stalled, revision:s.revision, users:structuredClone(s.users), calls:structuredClone(summaries(s)) };
   }
   async function sync(p,token) {
     const session=sessions.get(token);
     check(session?.expires > Date.now(), "Sessão expirada");
     const u=snapshot.users.find(x=>x.email===session.user);
     check(u?.active && u.hash===session.hash, "Sessão inválida");
+    if (p.action === "redo") {
+      const c = snapshot.calls.find(x => x.id === p.id);
+      check(c?.canRedo && visible(c,u) && allowed(u,c.kind) && redoDrafts.has(c.id),
+        "Chamado indisponível para refazer. Atualize o controle.");
+      let draft = structuredClone(redoDrafts.get(c.id));
+      if (!canViewBudget(u) && draft) {
+        delete draft.budgetBase;
+        if (draft.header) delete draft.header.budgetInfo;
+      }
+      return {result:{id:c.id,numero:c.numero,kind:c.kind,solicitante:c.solicitante,draft}};
+    }
     if (p.since === snapshot.revision) return {revision:snapshot.revision};
     return {revision:snapshot.revision,calls:visibleCalls(snapshot,u)};
   }
   const sessions = new Map(),
     attempts = new Map();
   let queue = Promise.resolve();
+  if (initialState) {
+    publish(initialState);
+    for (const c of initialState.calls) if (!c.removed && c.file && c.deliveryId) delivery.start(initialState,c);
+  }
   async function run(p, token) {
     const { action: a, id } = p;
     const session = sessions.get(token);
@@ -105,7 +129,7 @@ export function service(store, google) {
     for (const [key, sess] of sessions)
       if (sess.expires <= Date.now()) sessions.delete(key);
     if (!login) check(session?.expires > Date.now(), "Sessão expirada");
-    const { state: s, sha } = await store.read();
+    const { state: s, sha } = await store.read({ forUpdate: a === "decision" });
     s.config = splitEmailGroups(s.config);
     publish(s);
     const accountFor = c => c.conta || c.contaRelatorio ||
@@ -169,6 +193,14 @@ export function service(store, google) {
     } else check(u?.active && u.hash === session.hash, "Sessão inválida");
     const c = s.calls.find((x) => !x.removed && x.id === id && visible(x, u));
     let result;
+    if (c?.deliveryId && ["decision","notify","send","drive"].includes(a)) {
+      if (a === "notify" && delivery.stalled.has(c.deliveryId) && (approver(u) || c.owner === user)) {
+        delivery.start(s,c);
+        return {update:{revision:s.revision,calls:visibleCalls(snapshot,u)}};
+      }
+      check(false,"Comunicação em andamento. Aguarde a atualização do chamado.");
+    }
+    const background = p.background === true && ["decision","drive"].includes(a);
     if (["users", "budget", "config", "migrate"].includes(a))
       check(
         p.revision === s.revision,
@@ -488,7 +520,12 @@ export function service(store, google) {
             delete s.drafts[draftKey];
             (s.draftRevisions ??= {})[draftKey] = s.revision+1;
           }
+          if (background && c.flowVersion === 2) c.deliveryId = randomUUID();
           await save(c.tech, c, { id: c.file.id });
+          if (c.deliveryId) {
+            delivery.start(s,c);
+            break;
+          }
           if (c.flowVersion === 2) {
             try {
               await processCall(s, c, save, google);
@@ -514,6 +551,8 @@ export function service(store, google) {
         const owner = c?.owner === user && allowed(u, c?.kind);
         check(c?.file && (owner || approver(u) || bpo));
         if (a === "decision") {
+          check(!p.previousStatus || c.status === p.previousStatus,
+            "A situação mudou. Confira o chamado antes de decidir.");
           const cancel = p.status === "Cancelado";
           check(bpo || ["Recusado", "Aprovado", "Cancelado"].includes(p.status));
           check(
@@ -543,11 +582,16 @@ export function service(store, google) {
           if (cancel && prior === "Aprovado" && (c.dispatch?.bpo?.ok || !c.flowVersion))
             c.bpoWarning =
               "Verifique o envio anterior e comunique o cancelamento ao BPO.";
+          if (background) c.deliveryId = randomUUID();
           await save(c.status, c, {
             prior,
             reason: c.reason,
             warning: c.bpoWarning,
           });
+          if (background) {
+            delivery.start(s,c);
+            break;
+          }
         }
         c.sent = true;
         if (
@@ -561,6 +605,9 @@ export function service(store, google) {
       }
       default:
         check(false);
+    }
+    if (background && a === "decision") {
+      return {update:{revision:s.revision,calls:visibleCalls(snapshot,u)}};
     }
     const showBudget = canViewBudget(u);
     const projects = budget(s, u);
@@ -600,9 +647,7 @@ export function service(store, google) {
     };
   }
   return (...args) => {
-    if (args[0]?.action === "sync") return sync(...args);
-    const task = queue.then(() => run(...args));
-    queue = task.catch(() => {});
-    return task;
+    if (["sync","redo"].includes(args[0]?.action)) return sync(...args);
+    return enqueue(() => run(...args));
   };
 }

@@ -28,6 +28,6 @@ if (process.argv.includes("--init")) {
       env.DAF_REQUESTER_EMAILS?.trim(), "Confira as configurações do Render.");
   }
   const store=dataStore();
-  await store.read();
-  app(store,google).listen(Number(env.PORT || 8080), env.HOST || "127.0.0.1");
+  const {state}=await store.read();
+  app(store,google,env,state).listen(Number(env.PORT || 8080), env.HOST || "127.0.0.1");
 }
