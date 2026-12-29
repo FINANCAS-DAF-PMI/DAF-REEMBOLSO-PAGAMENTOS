@@ -12,6 +12,16 @@ function child(parent, name) {
     throw Error("Confira pastas duplicadas e acesso");
   return folder;
 }
+function pastaMensal(root, month) {
+  const parts = /^(0[1-9]|1[0-2])_(\d{4}) - (Prestadores|Reembolso)$/.exec(month);
+  if (!parts) throw Error("Mês ou categoria inválidos");
+  const base = child(root, parts[1] + "_" + parts[2]);
+  const prefix = parts[1] + "-" + parts[2] + " ";
+  const prestadores = child(base, prefix + "Prestadores");
+  const reembolso = child(base, prefix + "Reembolso");
+  return parts[3] === "Prestadores" ? prestadores : reembolso;
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   const json = (x) =>
@@ -46,7 +56,7 @@ function doPost(e) {
     if (action === "drive" || action === "probe") {
       const root = DriveApp.getFolderById(d.folder);
       if (root.getSharingAccess() !== DriveApp.Access.PRIVATE) throw Error();
-      const test = child(root, "DAF - Solicitações");
+      const test = root;
       if (action === "probe") {
         test
           .createFile("verificacao-" + nonce + ".txt", "DAF")
@@ -56,7 +66,7 @@ function doPost(e) {
           data: ACCOUNT + " • " + root.getName() + " • escrita confirmada",
         });
       }
-      const folder = child(test, d.month);
+      const folder = pastaMensal(root, d.month);
       const it = folder.getFilesByName(d.name);
       const file = it.hasNext()
         ? it.next()

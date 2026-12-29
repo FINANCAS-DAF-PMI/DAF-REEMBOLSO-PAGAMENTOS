@@ -145,7 +145,8 @@ test("Apps Script isolado • reuso de pastas, ZIP, destinatário e reconciliaç
   assert.equal(file.hash, data.hash);
   call("drive", data);
   assert.equal(files.length, 1);
-  assert.deepEqual(folders, ["Teste", "DAF - Solicitações", data.month]);
+  assert.equal(file.month, "01-2026 Reembolso");
+  assert.deepEqual(folders, ["Teste", "01_2026", "01-2026 Prestadores", "01-2026 Reembolso"]);
   const mail = {
     key: "abc",
     ...compose({
@@ -212,4 +213,16 @@ test("Apps Script isolado • reuso de pastas, ZIP, destinatário e reconciliaç
   assert.equal(call("rename", rename).data.name, rename.name);
   assert.equal(files.length, 1);
   assert.equal(files[0].getBlob().getBytes().toString(), "teste");
+  for (const [mes, label] of [["12_2026", "12-2026"], ["01_2027", "01-2027"]]) {
+    const before = folders.length;
+    for (const kind of ["Prestadores", "Reembolso", "Prestadores"]) {
+      const result = call("drive", { ...data, month: mes + " - " + kind });
+      assert.equal(result.data.month, label + " " + kind);
+      const parent = root.getFoldersByName(mes).next();
+      assert.ok(parent.getFoldersByName(result.data.month).next().getFilesByName(data.name).hasNext());
+    }
+    assert.deepEqual(folders.slice(before), [mes, label + " Prestadores", label + " Reembolso"]);
+  }
+  assert.equal(call("drive", {...data, month: "13_2026 - Prestadores"}).ok, false);
+  assert.equal(files.length, 5);
 });
